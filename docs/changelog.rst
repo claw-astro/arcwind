@@ -4,7 +4,11 @@ Changelog
 Unreleased
 ----------
 
-* Nothing yet.
+* Plot style: ``font.weight`` is now ``"normal"`` instead of ``"500"``. Matplotlib's
+  bundled fonts have no weight 500, so every figure printed a list of
+  ``findfont: Failed to find font weight 500 ...`` warnings (reported on
+  Windows; also seen elsewhere). Text was already drawn at weight 400, so the
+  figures look the same.
 
 1.0.0 (2026-11-24)
 ------------------
