@@ -29,7 +29,9 @@ from the configuration.
 from __future__ import annotations
 
 import json
+import sys
 import warnings
+from contextlib import contextmanager, nullcontext
 
 import numpy as np
 from scipy.optimize import least_squares
@@ -458,9 +460,11 @@ class GlobalFitter:
 
     def _map(self, method, arglist):
         """``[self.<method>(*args) for args in arglist]``, in parallel when possible
-        (forked processes; serial if that fails)."""
+        (forked processes; serial if that fails). These are short solves, so where
+        processes have to be started from scratch ('spawn', Windows) they run
+        serially: starting the workers would take longer than the solves."""
         nproc = self._nproc(len(arglist))
-        if nproc > 1 and not _WORKER:                # never nest pools
+        if nproc > 1 and not _WORKER and _start_method() == "fork":   # never nest pools
             try:
                 done = _parallel_map(self, method, arglist, nproc)
                 return [done[i] for i in range(len(arglist))]
@@ -469,7 +473,26 @@ class GlobalFitter:
         return [getattr(self, method)(*a) for a in arglist]
 
 
+#: Start method of the worker processes. None: 'fork' where it exists (Linux,
+#: macOS), else 'spawn' (Windows). Set it to 'spawn' to try the Windows path on
+#: another system.
+START_METHOD = None
+
 _WORKER = {}
+
+
+def _start_method():
+    import multiprocessing as mp
+    if START_METHOD:
+        return START_METHOD
+    return "fork" if "fork" in mp.get_all_start_methods() else "spawn"
+
+
+def _init_worker(payload):
+    """'spawn' workers: receive the pickled fitter and arguments once, at start."""
+    import pickle
+    fitter, method, arglist = pickle.loads(payload)
+    _WORKER.update(fitter=fitter, method=method, args=arglist)
 
 
 def _worker_call(i):
@@ -477,21 +500,54 @@ def _worker_call(i):
     return i, getattr(f, _WORKER["method"])(*_WORKER["args"][i])
 
 
+@contextmanager
+def _main_not_rerun():
+    """While 'spawn' workers start, hide the main module's file and spec.
+
+    A spawned process normally imports the user's main script again (as
+    ``__mp_main__``), which reruns the whole analysis unless the script is
+    wrapped in ``if __name__ == "__main__":``. The workers only need arcwind
+    itself (the fitter is pickled), so they are started without the script."""
+    main = sys.modules.get("__main__")
+    if main is None:
+        yield
+        return
+    saved = {k: main.__dict__[k] for k in ("__file__", "__spec__") if k in main.__dict__}
+    try:
+        main.__dict__.pop("__file__", None)
+        if "__spec__" in saved:
+            main.__spec__ = None
+        yield
+    finally:
+        main.__dict__.update(saved)
+
+
 def _parallel_map(fitter, method, arglist, nproc, progress=None):
     """Run ``fitter.<method>(*args)`` for every ``args`` in ``arglist`` on ``nproc``
-    forked processes (the fitter and arguments are inherited, not pickled).
-    Returns ``{index: result}``. Raises if fork is unavailable (e.g. Windows) or a
-    worker fails."""
+    processes. With 'fork' (Linux, macOS) the workers inherit the fitter and the
+    arguments; with 'spawn' (Windows) they are pickled and sent to each worker
+    once. Returns ``{index: result}``. Raises if a worker fails."""
     import multiprocessing as mp
     import warnings as _w
     from concurrent.futures import ProcessPoolExecutor, as_completed
-    if "fork" not in mp.get_all_start_methods():
-        raise RuntimeError("the 'fork' start method is not available")
-    _WORKER.update(fitter=fitter, method=method, args=arglist)
+    method_ = _start_method()
+    ctx = mp.get_context(method_)
+    if method_ == "fork":
+        kw, guard = {}, nullcontext()
+        _WORKER.update(fitter=fitter, method=method, args=arglist)
+    else:
+        import pickle
+        payload = pickle.dumps((fitter, method, arglist))
+        if b"__main__" in payload:
+            raise RuntimeError("the fit uses a class defined in the main script or notebook "
+                               "(e.g. a custom velocity law), which 'spawn' worker processes "
+                               "cannot import; define it in a module to run in parallel")
+        kw = dict(initializer=_init_worker, initargs=(payload,))
+        guard = _main_not_rerun()
     done = {}
     try:
-        with _w.catch_warnings(), \
-                ProcessPoolExecutor(max_workers=nproc, mp_context=mp.get_context("fork")) as ex:
+        with _w.catch_warnings(), guard, \
+                ProcessPoolExecutor(max_workers=nproc, mp_context=ctx, **kw) as ex:
             _w.simplefilter("ignore", DeprecationWarning)   # fork with threads (py >= 3.12)
             futs = [ex.submit(_worker_call, i) for i in range(len(arglist))]
             for k, fu in enumerate(as_completed(futs)):

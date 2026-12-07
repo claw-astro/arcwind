@@ -9,6 +9,16 @@ Unreleased
   ``findfont: Failed to find font weight 500 ...`` warnings (reported on
   Windows; also seen elsewhere). Text was already drawn at weight 400, so the
   figures look the same.
+* Parallel refits on Windows: the bootstrap and jackknife refits used only the
+  ``fork`` start method, which Windows does not have, so they always fell back to
+  running serially (``parallel refits failed (RuntimeError: the 'fork' start
+  method is not available)``). Where ``fork`` is missing they now run on
+  ``spawn`` processes, with the same results. Scripts need no
+  ``if __name__ == "__main__":`` guard. A custom velocity law defined in the
+  script or notebook itself cannot be sent to ``spawn`` processes; its refits
+  then run serially, with a log line that says why. The short multistart
+  solves stay serial on Windows (starting processes would take longer), and no
+  longer log a failure there.
 
 1.0.0 (2026-11-24)
 ------------------

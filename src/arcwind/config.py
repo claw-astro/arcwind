@@ -246,12 +246,15 @@ class FitConfig:
                             "(one refit per left-out cut: far fewer refits).",
                             choices=("bootstrap", "jackknife"))
     n_jobs: int = opt(-1, "Processes for the resampling refits (-1: all cores; 1: serial). "
-                      "Falls back to serial if the parallel run fails.")
+                      "Works on Linux and macOS ('fork') and on Windows ('spawn'); "
+                      "falls back to serial if the parallel run fails.")
     resample_tol: float = opt(1e-6, "Tolerance of the resampling refits (they start at "
                               "the best fit); the main fit uses 1e-8.")
     n_refine: int = opt(4, "Multistart: every starting point is solved coarsely, and "
                         "only this many of the best are solved to full precision (both "
-                        "steps in parallel on n_jobs processes).")
+                        "steps in parallel on n_jobs processes on Linux and macOS; "
+                        "serial on Windows, where starting processes costs more than "
+                        "these short solves).")
     check_vr_sign: Any = opt(True, "If Vr is free and comes out < 0, refit with Vr >= 0 and "
                              "keep the better (True) or always Vr >= 0 ('prefer_positive').")
     scale_errors_by_chi2: bool = opt(True, "Scale covariance errors by chi2_red when > 1.")
