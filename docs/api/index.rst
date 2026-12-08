@@ -22,6 +22,9 @@ Data
 
    WindCube
    PVDiagram
+   LongitudinalPV
+   stack_longitudinal
+   longitudinal_ridge
    Trace
    TraceExtractor
 
@@ -57,6 +60,7 @@ Modules
 
    arcwind.config
    arcwind.cube
+   arcwind.pv
    arcwind.masks
    arcwind.trace
    arcwind.rotation

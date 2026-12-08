@@ -719,6 +719,50 @@ class FitResult:
         """Model curve of the cut at ``y0`` (see :meth:`ConicalWindModel.curve`)."""
         return self.model.curve(y0, self.geometry, p, nphi=nphi)
 
+    def longitudinal_curve(self, x0, y=None, p=None, nphi=361):
+        """Where the model crosses the longitudinal slit at ``x0`` (arcsec).
+
+        The model ring of each transverse cut at height ``y`` (:meth:`curve`) is
+        intersected with the line ``X = x0``; a slit near the axis meets the shell
+        twice, on its two sides along the line of sight.
+
+        Parameters
+        ----------
+        x0 : float
+            Offset of the slit across the axis (arcsec).
+        y : array-like, optional
+            Heights along the axis (arcsec); default 0.02" to 5" every 0.02".
+        p : dict, optional
+            Parameters (default: the best fit).
+
+        Returns
+        -------
+        y : ndarray, shape (n,)
+        v : ndarray, shape (n, 2)
+            Highest and lowest model velocity at each height (km/s); NaN where the
+            slit misses the shell.
+
+        Examples
+        --------
+        >>> y, v = result.longitudinal_curve(0.1)          # doctest: +SKIP
+        >>> v[:, 0]          # upper branch                 # doctest: +SKIP
+        """
+        y = np.arange(0.02, 5.0, 0.02) if y is None else np.atleast_1d(np.asarray(y, float))
+        out = np.full((y.size, 2), np.nan)
+        for i, yy in enumerate(y):
+            if yy <= 0:
+                continue
+            c = self.curve(float(yy), p, nphi=nphi)
+            ok = c.valid[:-1] & c.valid[1:]
+            s = np.sign(c.X - x0)
+            k = np.where(ok & (s[:-1] != s[1:]))[0]
+            if not k.size:
+                continue
+            t = (x0 - c.X[k]) / (c.X[k + 1] - c.X[k])
+            vv = c.v[k] + t * (c.v[k + 1] - c.v[k])
+            out[i] = vv.max(), vv.min()
+        return y, out
+
     def ring_at(self, y0, p=None):
         """Ring quantities of the model at the cut ``y0``."""
         return self.model.ring_at(y0, self.geometry, p)

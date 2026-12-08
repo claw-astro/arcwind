@@ -138,6 +138,53 @@ the others, and flags detections that are not adjacent.
 
    The same for the constant-j fit: the per-cut values barely change.
 
+Longitudinal PV diagrams
+------------------------
+
+``examples/12_elias20_longitudinal_pv.py`` cuts slits along the wind axis, one
+every 0.1" across it, as Louvet et al. (2018, Fig. A.3) did for HH 30, and
+overlays the adopted fit (:doc:`../longitudinal`):
+
+.. code-block:: python
+
+   cloud = wa.cube.foreground_ranges()       # 0.67-3.12 and 4.87-7.32 km/s
+   wa.plot_longitudinal_pv(bpl, shade_kms=cloud)
+   fig = wa.plot_longitudinal_stack(bpl, x_max=0.55, shade_kms=cloud)
+
+.. figure:: ../_static/elias20_longitudinal_pv.png
+   :width: 100%
+
+   ``wa.plot_longitudinal_pv(bpl, shade_kms=cloud)``: slits from x = +1.5" (top
+   left) to -1.5". Green: the fitted shell (solid, its far side; dashed, its near
+   side); shaded: the foreground cloud.
+
+.. figure:: ../_static/elias20_longitudinal_stack.png
+   :width: 80%
+
+   ``wa.plot_longitudinal_stack(bpl, x_max=0.55, shade_kms=cloud)``: the slits
+   within 0.55" of the axis averaged, with the emission peak at each height (white
+   circles).
+
+What they show:
+
+* the emission starts at y ~ 0.2" above the disk center and is red-shifted
+  only: no counter-lobe is seen at y < 0, where its blue-shifted velocities would
+  be free of the cloud;
+* along the axis, the emission peak follows the far side of the fitted shell to
+  within a channel (0.35 km/s) from y = 0.2" to 2.2" (z ~ 35-400 au), including
+  the steeper rise above y ~ 1.7" that the broken power law describes;
+* the near side of the shell lies at 5-7 km/s at every height, in the cloud's
+  velocities: this is why only the far half of each ring is traced in the
+  transverse cuts;
+* above the highest fitted cut the model leaves the velocity range of the cube
+  (above 13.8 km/s at y ~ 2.4", z ~ 445 au), where the emission fades: the
+  detected end of the wind is set by the cube, which is one reason the break
+  height is quoted as a lower limit;
+* the negative emission at the disk center at 1.9-5.0 km/s is the cloud
+  absorbing the continuum;
+* at |x| ~ 0.8-1.4" fainter emission lies inside the fitted shell's branches, at
+  lower heights: the wider nested shells around the fitted one.
+
 Robustness to the highest cuts
 ------------------------------
 

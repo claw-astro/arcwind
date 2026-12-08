@@ -18,7 +18,8 @@ Main classes
 ------------
 :class:`WindConfig`        all settings (TOML/YAML/JSON/Python)
 :class:`WindAnalysis`      the analysis, step by step or ``run()``
-:class:`WindCube`          the resampled cube and its PV diagrams
+:class:`WindCube`          the resampled cube and its PV diagrams (transverse and
+                           longitudinal)
 :class:`TraceExtractor`    traces of the emission in the PV diagrams
 :class:`ConicalWindModel`  the model (geometry + velocity laws)
 :class:`GlobalFitter`      fit of the model to all cuts; returns :class:`FitResult`
@@ -37,12 +38,13 @@ from .geometry import ViewGeometry
 from .laws import VelocityLaw, available_laws, register_law
 from .mass import MassAnalysis, MassResult
 from .model import ConicalWindModel, ModelCurve
-from .pv import PVDiagram
+from .pv import LongitudinalPV, PVDiagram, longitudinal_ridge, stack_longitudinal
 from .ringfit import RingFitter
 from .rotation import RotationProfile, rotation_per_cut
 from .trace import Trace, TraceExtractor
 
-__all__ = ["__version__", "WindAnalysis", "WindConfig", "WindCube", "PVDiagram", "Trace",
+__all__ = ["__version__", "WindAnalysis", "WindConfig", "WindCube", "PVDiagram",
+           "LongitudinalPV", "stack_longitudinal", "longitudinal_ridge", "Trace",
            "TraceExtractor", "ConicalWindModel", "ModelCurve", "ViewGeometry",
            "GlobalFitter", "FitResult", "compare_fits", "RingFitter", "MassAnalysis",
            "MassResult", "WindProperties", "VelocityLaw", "register_law", "available_laws",

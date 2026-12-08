@@ -84,6 +84,7 @@ models with such observations in the same framework. It has been applied to the
 
    workflow
    fitting_options
+   longitudinal
    configuration
    outputs
    faq

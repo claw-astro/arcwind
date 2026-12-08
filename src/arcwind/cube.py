@@ -18,7 +18,7 @@ from .config import WindConfig
 from .constants import C_KMS
 from .geometry import ViewGeometry, keplerian_speed, wind_to_sky
 from .io import CelestialWCS, parse_angle, read_fits
-from .pv import PVDiagram
+from .pv import LongitudinalPV, PVDiagram, velocity_ranges
 
 __all__ = ["WindCube", "robust_std"]
 
@@ -401,6 +401,88 @@ class WindCube:
         """Allowed X range (arcsec) of the trace at ``y0``."""
         from .masks import x_window
         return x_window(self.cut_config(y0), y0)
+
+    # ------------------------------------------------- longitudinal slits
+    def columns(self, x0, width=None):
+        """Boolean selection of grid columns inside the longitudinal slit at ``x0``
+        (default width: the beam FWHM across the axis, ``beam_x``)."""
+        w = self.beam_x if width is None else width
+        sel = np.abs(self.x - x0) <= 0.5 * w + 1e-9
+        if not np.any(sel):
+            sel = np.abs(self.x - x0) == np.min(np.abs(self.x - x0))
+        return sel
+
+    def longitudinal_offsets(self, x_max=None, step=None):
+        """Default offsets of the longitudinal slits, from ``+x_max`` to ``-x_max``:
+        ``step`` defaults to the beam across the axis rounded to 0.05" (at least
+        0.05"), ``x_max`` to half of ``grid.x_half_width_arcsec``."""
+        if step is None:
+            step = max(0.05, round(self.beam_x / 0.05) * 0.05)
+        if x_max is None:
+            x_max = 0.5 * self.config.grid.x_half_width_arcsec
+        n = int(np.floor(x_max / step + 1e-6))
+        return np.round(np.arange(n, -n - 1, -1) * step, 4)
+
+    def longitudinal_pv(self, x0, width=None):
+        """Longitudinal PV diagram: a slit along the wind axis at offset ``x0``
+        across it (Louvet et al. 2018, Fig. A.3).
+
+        Parameters
+        ----------
+        x0 : float
+            Offset of the slit across the axis (arcsec).
+        width : float, optional
+            Width across the axis (arcsec); default: the beam FWHM across the
+            axis (``beam_x``).
+
+        Returns
+        -------
+        LongitudinalPV
+            Along ``y`` = the grid (``grid.y_range_arcsec``), all channels of the
+            grid; blank channels are NaN.
+        """
+        w = self.beam_x if width is None else float(width)
+        sel = self.columns(x0, w)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            d = np.nanmean(self.cube[:, :, sel], axis=2)
+            n = np.nanmean(self.noise_cube[:, :, sel], axis=2)
+        d[np.isin(self.chan_idx, self.blank_channels)] = np.nan
+        return LongitudinalPV(x0=float(x0), y=self.y, v=self.v, data=d, rms=robust_std(n),
+                              width=w, units=self.units, noise=n)
+
+    def foreground_ranges(self, y_max=None, nsigma=5.0):
+        """Velocity ranges of emission or absorption that fills the field, such as
+        a foreground cloud or large-scale emission filtered by the interferometer.
+
+        The mean spectrum of the grid at ``y < y_max`` (below the disk, away from
+        the wind) is compared with the same mean of the noise channels; channels
+        that differ from zero by more than ``nsigma`` times its scatter are flagged,
+        and ranges one channel apart are joined.
+        ``y_max`` defaults to the projected extent of the disk below its center,
+        ``disk_rout_au cos(i) / d``, plus one beam.
+
+        Returns
+        -------
+        list of (float, float)
+            Velocity ranges (km/s, channel edges), for ``shade_kms`` in the
+            longitudinal figures or for ``mask.v_exclude_kms``.
+        """
+        if y_max is None:
+            y_max = -(self.config.mask.disk_rout_au * self.cosi / self.dist + self.beam_y)
+        rows = self.y < y_max
+        if rows.sum() < 2:
+            return []
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            spec = np.nanmean(self.cube[:, rows, :], axis=(1, 2))
+            ref = np.nanmean(self.noise_cube[:, rows, :], axis=(1, 2))
+        sig = robust_std(ref) if ref.size > 2 else np.nan
+        if not np.isfinite(sig) or sig <= 0:
+            return []
+        flag = np.abs(spec) > nsigma * sig
+        flag[np.isin(self.chan_idx, self.blank_channels)] = False
+        return velocity_ranges(self.v, flag, merge=1)
 
     # ------------------------------------------------- automatic estimates
     def estimate_vsys(self):

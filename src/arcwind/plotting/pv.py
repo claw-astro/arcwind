@@ -1,12 +1,14 @@
-"""PV-diagram figures: one diagram, a grid of cuts, a high-contrast gallery."""
+"""PV-diagram figures: one diagram, a grid of cuts, a high-contrast gallery, and
+longitudinal slits along the wind axis (one, a grid, and a stack near the axis)."""
 from __future__ import annotations
 
 import numpy as np
 
-from ..pv import contour_levels
+from ..pv import contour_levels, longitudinal_ridge, stack_longitudinal
 from ._style import cut_label, draw_curve, finish, grid, label_grid, plt, tidy_grid_ticks
 
-__all__ = ["plot_pv", "plot_pv_grid", "plot_gallery"]
+__all__ = ["plot_pv", "plot_pv_grid", "plot_gallery", "plot_longitudinal",
+           "plot_longitudinal_grid", "plot_longitudinal_stack"]
 
 
 def plot_pv(pv, ax=None, contours=True, show_mask=False, cmap="magma", gamma=0.5,
@@ -185,4 +187,208 @@ def plot_gallery(cube, y_offsets=None, result=None, n_boot_curves=0, gamma=0.5,
     fig.subplots_adjust(wspace=0.05, hspace=0.07)
     label_grid(fig, axs, "distance to the wind axis, X (arcsec)", r"velocity (km s$^{-1}$)",
                f"{cfg.source.name}: transverse PV diagrams along the wind")
+    return finish(fig, save, cfg.output.dpi)
+
+
+# ------------------------------------------------------------------ longitudinal
+def _shade(cube, shade_kms):
+    if isinstance(shade_kms, str):
+        if shade_kms != "auto":
+            raise ValueError("shade_kms must be 'auto', None or a list of (v1, v2)")
+        return cube.foreground_ranges()
+    return list(shade_kms or [])
+
+
+def _model_y(result, y):
+    """Heights > 0 at which a model is evaluated on a longitudinal slit."""
+    yy = np.asarray(y, float)
+    return yy[yy > 0]
+
+
+def plot_longitudinal(lpv, ax=None, contours=True, cmap="magma", gamma=0.5, start_sigma=5.0,
+                      step_sigma=5.0, model=None, vsys=None, shade_kms=None, ridge=None,
+                      label=True, xlim=None, vlim=None, save=None):
+    """Show one :class:`~arcwind.pv.LongitudinalPV` (velocity against position
+    along the wind axis).
+
+    Parameters
+    ----------
+    lpv : LongitudinalPV
+    ax : matplotlib Axes, optional
+    contours : bool
+        Contours from ``start_sigma`` in steps of ``step_sigma`` x rms.
+    cmap, gamma : str, float
+        Color map and power-law stretch.
+    model : FitResult or (y, v), optional
+        Model branches to overlay (a FitResult is evaluated with
+        :meth:`~arcwind.FitResult.longitudinal_curve` at ``lpv.x0``): solid, the
+        upper branch; dashed, the lower one.
+    vsys : float, optional
+        Draws a cross at the disk center (y = 0) and Vsys.
+    shade_kms : list of (float, float), optional
+        Velocity ranges to shade (e.g. a foreground cloud).
+    ridge : ndarray (n, 3), optional
+        Points (y, v) to mark, e.g. :func:`~arcwind.pv.longitudinal_ridge`.
+    label : bool
+        Write the offset ``x0`` in the panel.
+    xlim, vlim : tuple, optional
+    save : str, optional
+
+    Returns
+    -------
+    matplotlib Axes
+
+    Examples
+    --------
+    >>> ax = cube.longitudinal_pv(0.1).plot(model=result, vsys=cube.vsys)   # doctest: +SKIP
+    """
+    from matplotlib.colors import PowerNorm
+    p = plt()
+    if ax is None:
+        fig, ax = p.subplots(figsize=(5, 4))
+    d = lpv.data
+    vmax = max(np.nanmax(d) if np.any(np.isfinite(d)) else 0.0, 5 * lpv.rms)
+    ax.imshow(np.clip(np.nan_to_num(d), 0, None), origin="lower", aspect="auto",
+              extent=lpv.extent, cmap=cmap, interpolation="nearest",
+              norm=PowerNorm(gamma, vmin=0, vmax=vmax), rasterized=True)
+    if contours:
+        lev = contour_levels(lpv.rms, np.nanmax(d), start_sigma, step_sigma)
+        ax.contour(lpv.y, lpv.v, np.nan_to_num(d), levels=lev, colors="w", linewidths=0.35,
+                   alpha=0.8)
+    for v1, v2 in (shade_kms or []):
+        ax.axhspan(v1, v2, color="c", alpha=0.15, lw=0)
+    if model is not None:
+        ym, vm = (model.longitudinal_curve(lpv.x0, y=_model_y(model, lpv.y))
+                  if hasattr(model, "longitudinal_curve") else model)
+        ax.plot(ym, vm[:, 0], color="lime", lw=1.0)
+        ax.plot(ym, vm[:, 1], color="lime", lw=1.0, ls="--")
+    if ridge is not None and len(ridge):
+        ax.plot(ridge[:, 0], ridge[:, 1], "o", ms=3.5, mfc="none", mec="w", mew=1.0)
+    if vsys is not None:
+        ax.plot(0, vsys, "+", color="cyan", ms=8, mew=1.2)
+    if label:
+        ax.text(0.03, 0.95, f'x = {lpv.x0:+.2f}"', transform=ax.transAxes, color="w", va="top",
+                fontsize="x-small")
+    ax.set_xlim(*(xlim or (lpv.y[0], lpv.y[-1])))
+    if vlim:
+        ax.set_ylim(*vlim)
+    ax.set_xlabel("Y: position along the wind axis (arcsec)")
+    ax.set_ylabel(r"$V_{\rm LSR}$ (km s$^{-1}$)")
+    finish(ax.figure, save)
+    return ax
+
+
+def plot_longitudinal_grid(cube, x_offsets=None, result=None, width=None, shade_kms=None,
+                           ncols=5, panel=(2.6, 2.3), vlim=None, save=None):
+    """Longitudinal PV diagrams across the wind (Louvet et al. 2018, Fig. A.3):
+    one slit along the axis per offset ``x0``, from +X (top left) to -X.
+
+    Parameters
+    ----------
+    cube : WindCube
+    x_offsets : array-like, optional
+        Default: :meth:`WindCube.longitudinal_offsets` (every beam across the axis,
+        out to half the grid's half-width).
+    result : FitResult, optional
+        Model branches to overlay (:meth:`~arcwind.FitResult.longitudinal_curve`).
+    width : float, optional
+        Slit width; default: the beam across the axis.
+    shade_kms : list of (float, float) or 'auto', optional
+        Velocity ranges to shade; 'auto': :meth:`WindCube.foreground_ranges`.
+    ncols : int
+    vlim : tuple, optional
+        Default: ``plot.vlim``.
+
+    Returns
+    -------
+    Figure
+    """
+    cfg = cube.config
+    pc = cfg.plot
+    xs = np.atleast_1d(x_offsets) if x_offsets is not None else cube.longitudinal_offsets()
+    shade = _shade(cube, shade_kms)
+    fig, axs = grid(len(xs), ncols, panel)
+    for ax, x0 in zip(axs.flat, xs):
+        lpv = cube.longitudinal_pv(float(x0), width=width)
+        plot_longitudinal(lpv, ax=ax, cmap=pc.cmap, start_sigma=pc.contour_start_sigma,
+                          step_sigma=pc.contour_step_sigma, model=result, vsys=cube.vsys,
+                          shade_kms=shade)
+        ax.set_xlabel("")
+        ax.set_ylabel("")
+        ax.tick_params(labelsize=8)
+    vl = vlim or pc.vlim
+    if vl:
+        axs.flat[0].set_ylim(*vl)
+    fig.subplots_adjust(wspace=0.04, hspace=0.05)
+    title = (f"{cfg.source.name}: longitudinal PV diagrams (contours from "
+             f"{pc.contour_start_sigma:g} sigma; + = (0, Vsys)")
+    if result is not None:
+        title += "; green: model, solid upper and dashed lower branch"
+    label_grid(fig, axs, "Y: position along the wind axis (arcsec)",
+               r"$V_{\rm LSR}$ (km s$^{-1}$)", title + ")")
+    return finish(fig, save, cfg.output.dpi)
+
+
+def plot_longitudinal_stack(cube, result=None, x_max=None, dy=0.2, width=None, shade_kms=None,
+                            v_range=None, snr_min=4.0, vlim=None, save=None):
+    """The longitudinal slits within ``x_max`` of the axis averaged and binned along
+    the axis, with the velocity of the emission peak at each height (white
+    circles, :func:`~arcwind.pv.longitudinal_ridge`) and the model branches of
+    ``result`` (green; the median over the slits averaged).
+
+    Parameters
+    ----------
+    cube : WindCube
+    result : FitResult, optional
+    x_max : float, optional
+        Slits with ``|x0| <= x_max`` (from :meth:`WindCube.longitudinal_offsets`) are
+        averaged; default: a quarter of ``grid.x_half_width_arcsec``.
+    dy : float
+        Bin size along the axis (arcsec).
+    shade_kms : list of (float, float) or 'auto', optional
+        Velocity ranges shaded and left out of the peak search.
+    v_range : (float, float), optional
+        Velocities searched for the peak; default: ``vsys + mask.vrel_range_kms``
+        (all velocities if that is not set).
+    snr_min : float
+        Peaks below this S/N are not shown.
+
+    Returns
+    -------
+    Figure
+        With ``fig.stack`` (the binned stack), ``fig.ridge`` (y, v_peak, snr) and
+        ``fig.x_offsets`` (the slits averaged).
+    """
+    cfg = cube.config
+    pc = cfg.plot
+    x_max = 0.25 * cfg.grid.x_half_width_arcsec if x_max is None else x_max
+    xs = [x for x in cube.longitudinal_offsets() if abs(x) <= x_max + 1e-9]
+    st = stack_longitudinal([cube.longitudinal_pv(float(x), width=width) for x in xs])
+    if dy:
+        st = st.rebin(dy)
+    shade = _shade(cube, shade_kms)
+    vr = v_range
+    if vr is None and cfg.mask.vrel_range_kms is not None:
+        vr = tuple(cube.vsys + np.asarray(cfg.mask.vrel_range_kms, float))
+    ridge = longitudinal_ridge(st, v_range=vr, exclude_kms=shade, snr_min=snr_min)
+    p = plt()
+    fig, ax = p.subplots(figsize=(7.5, 4.8))
+    model = None
+    if result is not None:
+        ym = _model_y(result, st.y)
+        with np.errstate(all="ignore"):
+            import warnings
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)
+                vm = np.nanmedian([result.longitudinal_curve(float(x), y=ym)[1] for x in xs],
+                                  axis=0)
+        model = (ym, vm)
+        if result.traces:
+            ax.axvline(max(result.traces), color="0.7", ls=":", lw=0.8)
+    plot_longitudinal(st, ax=ax, cmap=pc.cmap, start_sigma=3.0, step_sigma=3.0, model=model,
+                      vsys=cube.vsys, shade_kms=shade, ridge=ridge, label=False,
+                      vlim=vlim or pc.vlim)
+    ax.set_title(f'{cfg.source.name}: slits within {x_max:g}" of the axis averaged, '
+                 f'{dy:g}" bins (contours from 3 sigma)', fontsize="small")
+    fig.stack, fig.ridge, fig.x_offsets = st, ridge, np.array(xs)
     return finish(fig, save, cfg.output.dpi)

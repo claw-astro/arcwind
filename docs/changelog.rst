@@ -4,6 +4,17 @@ Changelog
 Unreleased
 ----------
 
+* Longitudinal PV diagrams: slits along the wind axis (perpendicular to the
+  disk), one per offset across it, as in Louvet et al. (2018, Fig. A.3). New
+  :class:`~arcwind.LongitudinalPV` (:meth:`~arcwind.WindCube.longitudinal_pv`,
+  :meth:`~arcwind.WindAnalysis.longitudinal_pv`), :func:`~arcwind.stack_longitudinal`,
+  :func:`~arcwind.longitudinal_ridge`, :meth:`~arcwind.FitResult.longitudinal_curve` (the
+  model's two branches on a slit), :meth:`~arcwind.WindCube.foreground_ranges` (velocities
+  of a foreground cloud) and the figures ``plot_longitudinal``,
+  ``plot_longitudinal_grid`` and ``plot_longitudinal_stack``
+  (``wa.plot_longitudinal_pv``, ``wa.plot_longitudinal_stack``, which also writes
+  ``longitudinal_ridge.txt``). New guide page :doc:`longitudinal`, example
+  ``12_elias20_longitudinal_pv.py`` and section in :doc:`tutorials/elias20`.
 * Plot style: ``font.weight`` is now ``"normal"`` instead of ``"500"``. Matplotlib's
   bundled fonts have no weight 500, so every figure printed a list of
   ``findfont: Failed to find font weight 500 ...`` warnings (reported on

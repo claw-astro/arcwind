@@ -65,7 +65,10 @@ for the edge-on HH 30 outflow:
   height-dependent angular momentum;
 - **checks and outputs** — noise and disk-rotation checks, bootstrap
   uncertainties, model comparison, mass and mass-loss rates, publication figures,
-  and synthetic cubes (Elias 2-20-like and HH 30-like) to test the method.
+  and synthetic cubes (Elias 2-20-like and HH 30-like) to test the method;
+- **longitudinal PV diagrams** — slits along the wind axis (Louvet et al. 2018,
+  Fig. A.3) with the fitted model overlaid: the base of the wind, its velocity
+  against height, counter-lobes and foreground-cloud velocities at a glance.
 
 ## Installation
 
@@ -136,6 +139,7 @@ synthetic cube and a matching configuration.
 | [`07_hh30_like_both_lobes.py`](https://github.com/claw-astro/arcwind/blob/main/examples/07_hh30_like_both_lobes.py) | an HH 30-like bipolar wind |
 | [`08`–`10`](https://github.com/claw-astro/arcwind/tree/main/examples/) | schematic figures of the model |
 | [`11_elias20_cut_range_test.py`](https://github.com/claw-astro/arcwind/blob/main/examples/11_elias20_cut_range_test.py) | Elias 2-20: all cuts vs cuts up to y = 2.0" |
+| [`12_elias20_longitudinal_pv.py`](https://github.com/claw-astro/arcwind/blob/main/examples/12_elias20_longitudinal_pv.py) | Elias 2-20: longitudinal PV diagrams (slits along the axis) |
 
 ## Documentation
 

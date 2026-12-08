@@ -432,6 +432,64 @@ class WindAnalysis:
         fig = plotting.plot_gallery(self.cube_for(lobe), result=self._r(result, lobe), **kw)
         return self._save(fig, "pv_gallery" + self._sfx(lobe), save)
 
+    # ------------------------------------------------- longitudinal slits
+    def longitudinal_pv(self, x0, width=None, lobe=None):
+        """Longitudinal PV diagram: a slit along the wind axis at offset ``x0``
+        across it (:meth:`WindCube.longitudinal_pv`).
+
+        >>> lpv = wa.longitudinal_pv(0.1)            # doctest: +SKIP
+        >>> lpv.plot(model=bpl, vsys=wa.cube.vsys)   # doctest: +SKIP
+        """
+        return self.cube_for(self._single(lobe)).longitudinal_pv(x0, width=width)
+
+    def plot_longitudinal_pv(self, result=None, save=True, lobe=None, **kw):
+        """Longitudinal PV diagrams across the wind, Louvet et al. (2018) Fig. A.3
+        style (:func:`plotting.plot_longitudinal_grid`); writes
+        ``longitudinal_pv.pdf``. ``result`` overlays the model branches;
+        ``shade_kms="auto"`` shades the velocities of a foreground cloud.
+
+        >>> wa.plot_longitudinal_pv(bpl, shade_kms="auto")   # doctest: +SKIP
+        """
+        lobe = self._single(lobe)
+        fig = plotting.plot_longitudinal_grid(self.cube_for(lobe), result=self._r(result, lobe),
+                                              **kw)
+        return self._save(fig, "longitudinal_pv" + self._sfx(lobe), save)
+
+    def plot_longitudinal_stack(self, result=None, save=True, lobe=None, **kw):
+        """The longitudinal slits near the axis averaged, with the velocity of the
+        emission peak at each height and the model
+        (:func:`plotting.plot_longitudinal_stack`). Writes
+        ``longitudinal_stack.pdf`` and ``longitudinal_ridge.txt`` (height, peak
+        velocity, S/N and, with ``result``, the model's upper branch).
+
+        >>> fig = wa.plot_longitudinal_stack(bpl, x_max=0.55, shade_kms="auto")  # doctest: +SKIP
+        >>> fig.ridge[:, :2]           # y (arcsec), v_peak (km/s)               # doctest: +SKIP
+        """
+        import numpy as np
+        lobe = self._single(lobe)
+        cube = self.cube_for(lobe)
+        r = self._r(result, lobe)
+        fig = plotting.plot_longitudinal_stack(cube, result=r, **kw)
+        if save:
+            rg = fig.ridge
+            vm = np.full(len(rg), np.nan)
+            if r is not None and len(rg):
+                xs = fig.x_offsets
+                import warnings
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore", RuntimeWarning)
+                    vm = np.nanmedian([r.longitudinal_curve(float(x), y=rg[:, 0])[1][:, 0]
+                                       for x in xs], axis=0)
+            path = self.config.outpath("longitudinal_ridge" + self._sfx(lobe), "txt")
+            with open(path, "w") as fh:
+                fh.write(f"# emission peak along the wind axis: slits at x0 = "
+                         f"{max(fig.x_offsets):+.2f} to {min(fig.x_offsets):+.2f}\" averaged; "
+                         f"rms {fig.stack.rms:.4g} {cube.units}\n")
+                fh.write("# y(arcsec)  z(au)  v_peak(km/s)  snr  v_model_upper(km/s)\n")
+                for (y, v, q), m in zip(rg, vm):
+                    fh.write(f"{y:8.3f} {cube.zc_au(y):7.1f} {v:9.3f} {q:7.1f} {m:9.3f}\n")
+        return self._save(fig, "longitudinal_stack" + self._sfx(lobe), save)
+
     def plot_slit_layout(self, save=True, lobe=None, **kw):
         lobe = self._single(lobe)
         return self._save(plotting.plot_slit_layout(self.cube_for(lobe), **kw),

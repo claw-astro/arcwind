@@ -44,6 +44,9 @@ class you can use on its own (:doc:`api/index`).
    * - Figures
      - ``plot_cuts``, ``plot_cut``, ``plot_profiles``, ``plot_angular_momentum``, ``plot_rotation``, ``plot_gallery``, ``plot_bootstrap``
      - ``<label>_cuts.pdf`` ...
+   * - Longitudinal PV diagrams (slits along the axis)
+     - ``plot_longitudinal_pv``, ``plot_longitudinal_stack`` (:doc:`longitudinal`)
+     - ``longitudinal_pv.pdf``, ``longitudinal_stack.pdf``, ``longitudinal_ridge.txt``
 
 1. Set up and check
 -------------------
@@ -104,7 +107,11 @@ everything that can be changed.
 * ``wa.plot_cuts(final)``: the model must follow the trace in every cut;
 * ``final.per_cut_d2``: mean squared distance per cut (large = poor fit there);
 * ``wa.plot_bootstrap(final)``: are the parameters stable?
-* compare models on the same traces with ``wa.compare``.
+* compare models on the same traces with ``wa.compare``;
+* ``wa.plot_longitudinal_stack(final, shade_kms="auto")``: along the axis, the
+  emission peak should follow the model at every fitted height, and the figure
+  shows where a cloud hides part of the wind and where the model leaves the
+  velocity range of the cube (:doc:`longitudinal`).
 
 5. Physical quantities
 ----------------------
