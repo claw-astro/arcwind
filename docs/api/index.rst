@@ -44,6 +44,10 @@ Model and fit
    RingFitter
    RotationProfile
    rotation_per_cut
+   joint_fit
+   JointDataset
+   JointFitter
+   JointFitResult
    MassAnalysis
    MassResult
    WindProperties
@@ -69,6 +73,7 @@ Modules
    arcwind.geometry
    arcwind.fitting
    arcwind.ringfit
+   arcwind.joint
    arcwind.mass
    arcwind.derived
    arcwind.diagnostics

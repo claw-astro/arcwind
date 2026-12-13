@@ -66,6 +66,9 @@ for the edge-on HH 30 outflow:
 - **checks and outputs** — noise and disk-rotation checks, bootstrap
   uncertainties, model comparison, mass and mass-loss rates, publication figures,
   and synthetic cubes (Elias 2-20-like and HH 30-like) to test the method;
+- **joint fits** — one wind fitted to several datasets at once (e.g. CO 2-1
+  and 3-2, or two epochs), each with its own geometry and beam, with a test of
+  whether they trace the same wind;
 - **longitudinal PV diagrams** — slits along the wind axis (Louvet et al. 2018,
   Fig. A.3) with the fitted model overlaid: the base of the wind, its velocity
   against height, counter-lobes and foreground-cloud velocities at a glance.

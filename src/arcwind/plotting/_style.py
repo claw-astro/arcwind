@@ -56,13 +56,16 @@ def law_label(label):
     with broken-power-law / power-law (e.g. 'power-law-same-traces'), else the label
     with dashes and underscores as spaces. A cut range in the label (``_ymax2.00``)
     is kept: 'broken power law (y0 <= 2.00")', and so is a constant-j variant
-    ('...-constj'): 'broken power law, constant j'."""
+    ('...-constj'): 'broken power law, constant j', and a joint fit ('...-joint'):
+    'broken power law, joint fit'."""
     import re
     s = str(label)
     m = re.search(r"ymax(\d+(?:\.\d+)?)", s)
     tail = f' (y$_0\\leq${m.group(1)}")' if m else ""
     if "constj" in s:
         tail = ", constant j" + tail
+    if "-joint" in s:                      # JointFitResult.result_for
+        tail = ", joint fit" + tail
     for key, name in (("broken-power-law", "broken power law"), ("power-law", "power law")):
         if s.startswith(key):
             return name + tail

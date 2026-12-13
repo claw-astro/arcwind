@@ -24,6 +24,7 @@ Main classes
 :class:`ConicalWindModel`  the model (geometry + velocity laws)
 :class:`GlobalFitter`      fit of the model to all cuts; returns :class:`FitResult`
 :class:`RingFitter`        independent per-cut ring fits (full rings)
+:func:`joint_fit`          one wind fitted to several datasets (lines, epochs)
 :class:`MassAnalysis`      mass and mass-loss rate
 :func:`fit_disk_center`    disk center from a continuum image
 """
@@ -35,6 +36,7 @@ from .cube import WindCube
 from .derived import WindProperties
 from .fitting import FitResult, GlobalFitter, compare_fits
 from .geometry import ViewGeometry
+from .joint import JointDataset, JointFitResult, JointFitter, joint_fit
 from .laws import VelocityLaw, available_laws, register_law
 from .mass import MassAnalysis, MassResult
 from .model import ConicalWindModel, ModelCurve
@@ -48,4 +50,5 @@ __all__ = ["__version__", "WindAnalysis", "WindConfig", "WindCube", "PVDiagram",
            "TraceExtractor", "ConicalWindModel", "ModelCurve", "ViewGeometry",
            "GlobalFitter", "FitResult", "compare_fits", "RingFitter", "MassAnalysis",
            "MassResult", "WindProperties", "VelocityLaw", "register_law", "available_laws",
-           "fit_disk_center", "RotationProfile", "rotation_per_cut"]
+           "fit_disk_center", "RotationProfile", "rotation_per_cut",
+           "JointDataset", "JointFitter", "JointFitResult", "joint_fit"]

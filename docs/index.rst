@@ -27,6 +27,8 @@ outflow to
   fitted to all cuts at once;
 * **bipolar winds**: one mirror-symmetric wind fitted to both lobes, or each lobe
   on its own;
+* **several datasets**: one wind fitted jointly to several lines or epochs, each
+  with its own geometry and beam;
 * **flexible velocity laws** (constant, power law, broken power law, or your own),
   radial-velocity and rotation laws, all switchable from a configuration file.
 
@@ -85,6 +87,7 @@ models with such observations in the same framework. It has been applied to the
    workflow
    fitting_options
    longitudinal
+   joint_fit
    configuration
    outputs
    faq

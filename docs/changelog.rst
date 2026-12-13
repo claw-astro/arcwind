@@ -4,6 +4,20 @@ Changelog
 Unreleased
 ----------
 
+* Joint fits of several datasets (lines, epochs, configurations): one wind model
+  fitted to the traces of all of them, each dataset with its own geometry (Vsys,
+  disk center), position error and cut weights. New module :mod:`arcwind.joint`
+  with :func:`~arcwind.joint_fit`, :class:`~arcwind.JointDataset`,
+  :class:`~arcwind.JointFitter` and :class:`~arcwind.JointFitResult`: parameters
+  shared or fitted per dataset (``split``), natural or equal dataset weights, a
+  bootstrap over the cuts of every dataset, a tension test against the separate
+  fits (:meth:`~arcwind.JointFitResult.tension`), save/load, and
+  :meth:`~arcwind.JointFitResult.result_for`, an ordinary
+  :class:`~arcwind.FitResult` per dataset for every existing figure and for
+  :func:`~arcwind.rotation_per_cut`. New figure
+  :func:`~arcwind.plotting.plot_joint_rotation` (joint j(z) with the per-cut j of
+  every dataset), guide page :doc:`joint_fit` and example
+  ``13_joint_fit_two_lines.py``. Legends label joint results ``..., joint fit``.
 * Longitudinal PV diagrams: slits along the wind axis (perpendicular to the
   disk), one per offset across it, as in Louvet et al. (2018, Fig. A.3). New
   :class:`~arcwind.LongitudinalPV` (:meth:`~arcwind.WindCube.longitudinal_pv`,
