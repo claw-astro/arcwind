@@ -16,8 +16,9 @@ Unreleased
   :class:`~arcwind.FitResult` per dataset for every existing figure and for
   :func:`~arcwind.rotation_per_cut`. New figure
   :func:`~arcwind.plotting.plot_joint_rotation` (joint j(z) with the per-cut j of
-  every dataset), guide page :doc:`joint_fit` and example
-  ``13_joint_fit_two_lines.py``. Legends label joint results ``..., joint fit``.
+  every dataset), guide page :doc:`joint_fit`, tutorial
+  :doc:`tutorials/joint_fit` and example ``13_joint_fit_two_lines.py``. Legends
+  label joint results ``..., joint fit``.
 * Longitudinal PV diagrams: slits along the wind axis (perpendicular to the
   disk), one per offset across it, as in Louvet et al. (2018, Fig. A.3). New
   :class:`~arcwind.LongitudinalPV` (:meth:`~arcwind.WindCube.longitudinal_pv`,

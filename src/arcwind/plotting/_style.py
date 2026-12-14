@@ -64,8 +64,8 @@ def law_label(label):
     tail = f' (y$_0\\leq${m.group(1)}")' if m else ""
     if "constj" in s:
         tail = ", constant j" + tail
-    if "-joint" in s:                      # JointFitResult.result_for
-        tail = ", joint fit" + tail
+    if s.endswith("-joint"):               # JointFitResult.result_for
+        return law_label(s[:-len("-joint")]) + ", joint fit"
     for key, name in (("broken-power-law", "broken power law"), ("power-law", "power law")):
         if s.startswith(key):
             return name + tail

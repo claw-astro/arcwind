@@ -153,18 +153,19 @@ with the joint geometry and velocity law held fixed:
    :width: 100%
 
    The joint fit of two synthetic datasets of one wind (example
-   ``13_joint_fit_two_lines.py``: CO 2-1 with a 0.12" beam, CO 3-2 with a 0.20"
+   ``13_joint_fit_two_lines.py``: CO 2-1 with a 0.12" beam, CO 3-2 with a 0.22"
    beam). The joint j (red) and the j measured in each cut of each line agree
-   (true value -40 au km/s; joint fit -43.0 +- 0.4, as in the separate fits).
-   Shaded: heights without cuts.
+   (true value -40 au km/s; joint fit -43.2 +- 0.4: the bias of the 2-1 fit
+   alone remains). Shaded: heights without cuts.
 
 Example
 -------
 
-``examples/13_joint_fit_two_lines.py`` makes two synthetic cubes of the same
-wind with different beams, channels and noise, fits each on its own and both
-together, runs the tension test and the variants above, and compares the result
-with the true values. It needs no data and runs in under a minute.
+The tutorial :doc:`tutorials/joint_fit` goes through a joint fit of two
+synthetic cubes of the same wind (CO 2-1 and 3-2 with different beams): the
+separate and joint fits, what the joint fit gains, and how the tension test
+and ``split`` deal with a misregistered disk center. Its script,
+``examples/13_joint_fit_two_lines.py``, needs no data and runs in about a minute.
 
 Lower-level use
 ---------------

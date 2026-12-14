@@ -100,6 +100,7 @@ models with such observations in the same framework. It has been applied to the
    tutorials/hh30_like
    tutorials/custom_law
    tutorials/ring_fits
+   tutorials/joint_fit
    tutorials/elias20
 
 .. toctree::

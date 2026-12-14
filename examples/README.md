@@ -25,7 +25,7 @@ results go to `output/elias20/`. FITS files and `output/` are ignored by git. Se
 | `10_ring_schematic.py` | 3-D schematic of the fitted rings and velocities |
 | `11_elias20_cut_range_test.py` | Elias 2-20 fit with all cuts vs cuts up to y = 2.0" only, compared |
 | `12_elias20_longitudinal_pv.py` | Elias 2-20 longitudinal PV diagrams (slits along the axis, Louvet+2018 Fig. A.3) with the adopted fit |
-| `13_joint_fit_two_lines.py` | one wind fitted jointly to two lines (synthetic CO 2-1 and 3-2 with different beams): tension test, variants, rotation |
+| `13_joint_fit_two_lines.py` | one wind fitted jointly to two lines (synthetic CO 2-1 and 3-2 with different beams): separate vs joint fits, tension test, a misregistered center and `split`, rotation (the tutorial *Joint fits of two lines*) |
 
 `configs/` holds complete configurations: `elias20.toml` (the adopted Elias 2-20
 settings) and `mock.toml`. `_schematic_helpers.py` is used by 08-10.
